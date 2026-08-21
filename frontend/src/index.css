@@ -1,0 +1,212 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background-color: #020617;
+    color: #f8fafc;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+}
+
+/* Custom Glassmorphism & Aesthetics */
+.glass-panel {
+  background: rgba(30, 41, 59, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-panel-glow {
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.8) 0%, rgba(15, 23, 42, 0.9) 100%);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+}
+
+.gradient-text {
+  background: linear-gradient(to right, #818cf8, #38bdf8, #34d399);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gradient-text-purple {
+  background: linear-gradient(to right, #a78bfa, #818cf8, #d8b4fe);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* Print / PDF Export Styles for Complete Multi-Page Dossier */
+@media print {
+  @page {
+    size: letter portrait;
+    margin: 16mm 16mm 16mm 16mm;
+  }
+
+  /* Reset layout constraints so everything flows naturally across multiple printed pages */
+  html,
+  body,
+  #root,
+  .h-screen,
+  .min-h-screen,
+  main,
+  div {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    overflow-y: visible !important;
+    overflow-x: visible !important;
+    position: static !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  body {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
+    font-size: 10pt !important;
+    line-height: 1.55 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Hide app navigation, sidebar, drawers, headers, and buttons */
+  nav,
+  aside,
+  header,
+  button,
+  .no-print,
+  .print-hidden {
+    display: none !important;
+  }
+
+  main {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+
+  .printable-dossier {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: none !important;
+    box-shadow: none !important;
+    display: block !important;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    color: #0f172a !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+
+  h1 {
+    font-size: 18pt !important;
+    font-weight: 800 !important;
+    margin-bottom: 6pt !important;
+    border-bottom: 2pt solid #0f172a !important;
+    padding-bottom: 6pt !important;
+  }
+
+  h2 {
+    font-size: 13pt !important;
+    font-weight: 700 !important;
+    margin-top: 14pt !important;
+    margin-bottom: 6pt !important;
+    border-bottom: 1pt solid #cbd5e1 !important;
+    padding-bottom: 3pt !important;
+    page-break-before: auto !important;
+  }
+
+  h3 {
+    font-size: 11pt !important;
+    font-weight: 600 !important;
+    margin-top: 10pt !important;
+    margin-bottom: 4pt !important;
+  }
+
+  p, li {
+    font-size: 10pt !important;
+    color: #1e293b !important;
+    line-height: 1.55 !important;
+    orphans: 3 !important;
+    widows: 3 !important;
+  }
+
+  ul, ol {
+    margin-top: 3pt !important;
+    margin-bottom: 6pt !important;
+    padding-left: 16pt !important;
+  }
+
+  li {
+    margin-bottom: 3pt !important;
+  }
+
+  blockquote {
+    border-left: 3pt solid #4f46e5 !important;
+    background-color: #f8fafc !important;
+    padding: 5pt 10pt !important;
+    margin: 6pt 0 !important;
+    font-style: italic !important;
+    color: #334155 !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  hr {
+    border: none !important;
+    border-top: 1pt solid #e2e8f0 !important;
+    margin: 12pt 0 !important;
+  }
+
+  code, pre {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    font-size: 8.5pt !important;
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    padding: 1pt 3pt !important;
+    border-radius: 2pt !important;
+  }
+
+  .dossier-section {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    margin-bottom: 10pt !important;
+  }
+}
+

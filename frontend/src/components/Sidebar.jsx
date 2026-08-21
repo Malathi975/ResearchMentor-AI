@@ -41,7 +41,7 @@ export const Sidebar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
     { to: '/literature-review', label: 'Literature Review', icon: BookOpen },
     { to: '/citations', label: 'Citations (IEEE/APA)', icon: Quote },
     { to: '/workspaces', label: 'Workspace & History', icon: FolderKanban },
-    { to: '/reports', label: 'Reports & Feedback', icon: FileText },
+    { to: '/reports', label: 'Reports', icon: FileText },
   ];
 
   const adminNavItems = [

@@ -184,7 +184,7 @@ export const LoginPage = () => {
       window.location.hostname === '127.0.0.1' ||
       window.location.hostname === '0.0.0.0'
     );
-    const defaultBase = isLocalHost ? 'http://127.0.0.1:8080/api' : 'https://researchmentor-ai-2-0.onrender.com/api';
+    const defaultBase = isLocalHost ? 'http://127.0.0.1:8080/api' : '/api';
     const rawApiBase = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || defaultBase;
     const apiBase = rawApiBase.endsWith('/api') ? rawApiBase : `${rawApiBase.replace(/\/+$/, '')}/api`;
     

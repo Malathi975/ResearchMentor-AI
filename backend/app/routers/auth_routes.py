@@ -189,7 +189,7 @@ from urllib.parse import urlencode
 def get_effective_oauth_config(request: Optional[Request] = None):
     """
     Dynamically resolves the OAuth redirect URI and frontend URL.
-    Ensures production environments (Render) use deployed HTTPS URLs,
+    Ensures production environments (Vercel/Render) use deployed HTTPS URLs,
     while allowing local development to use localhost/127.0.0.1.
     """
     host = ""
@@ -207,24 +207,29 @@ def get_effective_oauth_config(request: Optional[Request] = None):
     )
 
     is_prod = bool(
+        os.getenv("VERCEL") or
+        os.getenv("VERCEL_ENV") or
         os.getenv("RENDER") or 
-        os.getenv("RENDER_SERVICE_ID") or 
-        os.getenv("RENDER_EXTERNAL_URL") or 
         "onrender.com" in host or 
+        "vercel.app" in host or
         "vercel.app" in origin or 
         "vercel.app" in referer or
         (host and not is_local)
     )
 
+    # Use actual request host if available in prod, fallback to settings
+    prod_host = host if host and not is_local else "research-mentor-ai-six.vercel.app"
+    prod_base = f"https://{prod_host}"
+
     # 1. Resolve Frontend URL
     frontend_base = settings.FRONTEND_URL.rstrip("/")
     if is_prod and ("localhost" in frontend_base or "127.0.0.1" in frontend_base):
-        frontend_base = "https://research-mentor-ai-six.vercel.app"
+        frontend_base = prod_base
 
     # 2. Resolve Google Redirect URI
     redirect_uri = settings.GOOGLE_REDIRECT_URI
     if is_prod and ("localhost" in redirect_uri or "127.0.0.1" in redirect_uri):
-        redirect_uri = "https://researchmentor-ai-2-0.onrender.com/api/auth/google/callback"
+        redirect_uri = f"{prod_base}/api/auth/google/callback"
 
     return redirect_uri, frontend_base
 

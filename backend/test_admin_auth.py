@@ -26,6 +26,7 @@ def test_admin_authentication_suite():
     admin_token = res.get("access_token")
     user_info = res.get("user")
     assert admin_token is not None, "Missing access_token in response"
+    assert user_info is not None, "Missing user object in response"
     assert user_info.is_admin is True, "User is_admin is not True"
     assert user_info.role.lower() == "admin", f"Role is not admin: {user_info.role}"
     print(f" -> PASSED: Admin authenticated successfully. Token received. Role: {user_info.role}")
@@ -64,6 +65,7 @@ def test_admin_authentication_suite():
     res_user = auth_routes.login(schemas.UserLogin(identifier="researcher@university.edu", password="researcher123"), db=db)
     user_token = res_user.get("access_token")
     researcher_user = res_user.get("user")
+    assert researcher_user is not None, "Missing researcher_user in response"
     assert researcher_user.is_admin is False
     print(" -> PASSED: Researcher authenticated with is_admin=False.")
 
@@ -79,6 +81,7 @@ def test_admin_authentication_suite():
     # Test 7: Admin User accessing all Admin Endpoints
     print("\n[TEST 7] Testing Admin User accessing all admin endpoints...")
     admin_user = get_current_admin(current_user=user_info)
+    assert admin_user is not None, "Missing admin_user"
     assert admin_user.id == user_info.id
     
     stats_res = admin_routes.get_admin_stats(db=db, admin=admin_user)

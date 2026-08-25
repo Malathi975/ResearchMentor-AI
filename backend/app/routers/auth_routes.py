@@ -186,12 +186,55 @@ from fastapi.responses import RedirectResponse
 import time
 from urllib.parse import urlencode
 
+def get_effective_oauth_config(request: Optional[Request] = None):
+    """
+    Dynamically resolves the OAuth redirect URI and frontend URL.
+    Ensures production environments (Render) use deployed HTTPS URLs,
+    while allowing local development to use localhost/127.0.0.1.
+    """
+    host = ""
+    origin = ""
+    referer = ""
+    if request:
+        host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").lower()
+        origin = (request.headers.get("origin") or "").lower()
+        referer = (request.headers.get("referer") or "").lower()
+
+    is_local = (
+        "localhost" in host or "127.0.0.1" in host or "0.0.0.0" in host or
+        "localhost" in origin or "127.0.0.1" in origin or
+        "localhost" in referer or "127.0.0.1" in referer
+    )
+
+    is_prod = bool(
+        os.getenv("RENDER") or 
+        os.getenv("RENDER_SERVICE_ID") or 
+        os.getenv("RENDER_EXTERNAL_URL") or 
+        "onrender.com" in host or 
+        "vercel.app" in origin or 
+        "vercel.app" in referer or
+        (host and not is_local)
+    )
+
+    # 1. Resolve Frontend URL
+    frontend_base = settings.FRONTEND_URL.rstrip("/")
+    if is_prod and ("localhost" in frontend_base or "127.0.0.1" in frontend_base):
+        frontend_base = "https://research-mentor-ai-six.vercel.app"
+
+    # 2. Resolve Google Redirect URI
+    redirect_uri = settings.GOOGLE_REDIRECT_URI
+    if is_prod and ("localhost" in redirect_uri or "127.0.0.1" in redirect_uri):
+        redirect_uri = "https://researchmentor-ai-2-0.onrender.com/api/auth/google/callback"
+
+    return redirect_uri, frontend_base
+
 @router.get("/google")
-def google_auth_redirect():
+def google_auth_redirect(request: Request):
     """
     Directs browser to Google's real OAuth 2.0 authorization page with account chooser and CSRF state token.
     """
-    frontend_base = settings.FRONTEND_URL.rstrip("/")
+    redirect_uri, frontend_base = get_effective_oauth_config(request)
+    
     if not settings.GOOGLE_CLIENT_ID:
         logger.warning("Google OAuth initiated but GOOGLE_CLIENT_ID is not configured in backend/.env.")
         return RedirectResponse(url=f"{frontend_base}/login?error=not_configured")
@@ -199,7 +242,7 @@ def google_auth_redirect():
     state = secrets.token_urlsafe(32)
     params = {
         "client_id": settings.GOOGLE_CLIENT_ID,
-        "redirect_uri": settings.GOOGLE_REDIRECT_URI,
+        "redirect_uri": redirect_uri,
         "response_type": "code",
         "scope": "openid email profile",
         "prompt": "select_account",
@@ -209,21 +252,24 @@ def google_auth_redirect():
     }
     url = f"https://accounts.google.com/o/oauth2/v2/auth?{urlencode(params)}"
     response = RedirectResponse(url=url)
+    
+    is_https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
     response.set_cookie(
         key="oauth_state",
         value=state,
         httponly=True,
         samesite="lax",
         max_age=300,  # 5 minutes
-        secure=False  # Allow local development over HTTP
+        secure=is_https
     )
     return response
 
 @router.get("/google/url")
-def get_google_auth_url():
+def get_google_auth_url(request: Request):
     """
     Returns the official Google OAuth 2.0 authorization URL with account chooser prompt.
     """
+    redirect_uri, _ = get_effective_oauth_config(request)
     if not settings.GOOGLE_CLIENT_ID:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -232,7 +278,7 @@ def get_google_auth_url():
     
     params = {
         "client_id": settings.GOOGLE_CLIENT_ID,
-        "redirect_uri": settings.GOOGLE_REDIRECT_URI,
+        "redirect_uri": redirect_uri,
         "response_type": "code",
         "scope": "openid email profile",
         "prompt": "select_account",
@@ -255,7 +301,7 @@ def google_oauth_callback(
     Validates CSRF state token, exchanges authorization code with Google,
     provisions or links the user account, and redirects to frontend with session JWT.
     """
-    frontend_base = settings.FRONTEND_URL.rstrip("/")
+    redirect_uri, frontend_base = get_effective_oauth_config(request)
 
     # 1. Check for cancellation or error returned by Google
     if error or not code:
@@ -291,7 +337,7 @@ def google_oauth_callback(
                 "code": code,
                 "client_id": settings.GOOGLE_CLIENT_ID,
                 "client_secret": settings.GOOGLE_CLIENT_SECRET,
-                "redirect_uri": settings.GOOGLE_REDIRECT_URI,
+                "redirect_uri": redirect_uri,
                 "grant_type": "authorization_code",
             },
             timeout=10
@@ -314,32 +360,38 @@ def google_oauth_callback(
 
         # 5. Extract and verify user identity via ID Token or Userinfo endpoint
         if id_token_str:
-            resp = requests.get(
-                "https://oauth2.googleapis.com/tokeninfo",
-                params={"id_token": id_token_str},
-                timeout=10
-            )
-            if resp.status_code == 200:
-                payload = resp.json()
-                email = payload.get("email")
-                google_id = payload.get("sub")
-                name = payload.get("name") or payload.get("given_name")
-                picture = payload.get("picture")
-                email_verified = payload.get("email_verified") in [True, "true", "True", 1]
+            try:
+                resp = requests.get(
+                    "https://oauth2.googleapis.com/tokeninfo",
+                    params={"id_token": id_token_str},
+                    timeout=10
+                )
+                if resp.status_code == 200:
+                    payload = resp.json()
+                    email = payload.get("email")
+                    google_id = payload.get("sub")
+                    name = payload.get("name") or payload.get("given_name")
+                    picture = payload.get("picture")
+                    email_verified = str(payload.get("email_verified", "")).lower() in ["true", "1"] or payload.get("email_verified") is True
+            except Exception as ex:
+                logger.warning(f"Tokeninfo decoding warning: {ex}")
 
         if not email and acc_token:
-            userinfo_resp = requests.get(
-                "https://www.googleapis.com/oauth2/v3/userinfo",
-                headers={"Authorization": f"Bearer {acc_token}"},
-                timeout=10
-            )
-            if userinfo_resp.status_code == 200:
-                payload = userinfo_resp.json()
-                email = payload.get("email")
-                google_id = payload.get("sub")
-                name = payload.get("name")
-                picture = payload.get("picture")
-                email_verified = payload.get("email_verified") in [True, "true", "True", 1] or bool(email)
+            try:
+                userinfo_resp = requests.get(
+                    "https://www.googleapis.com/oauth2/v3/userinfo",
+                    headers={"Authorization": f"Bearer {acc_token}"},
+                    timeout=10
+                )
+                if userinfo_resp.status_code == 200:
+                    payload = userinfo_resp.json()
+                    email = payload.get("email")
+                    google_id = payload.get("sub")
+                    name = payload.get("name")
+                    picture = payload.get("picture")
+                    email_verified = str(payload.get("email_verified", "")).lower() in ["true", "1"] or payload.get("email_verified") is True or bool(email)
+            except Exception as ex:
+                logger.warning(f"Userinfo retrieval warning: {ex}")
 
         if not email or not email_verified:
             logger.warning("Google account unverified or missing email address.")
@@ -351,7 +403,7 @@ def google_oauth_callback(
         user = None
         if google_id:
             user = db.query(models.User).filter(models.User.google_id == google_id).first()
-        if not user:
+        if not user and email:
             user = db.query(models.User).filter(models.User.email == email).first()
             if user:
                 if google_id:

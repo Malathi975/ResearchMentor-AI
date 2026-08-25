@@ -33,6 +33,8 @@ app = FastAPI(
 # Configure CORS
 allowed_origins = [
     settings.FRONTEND_URL.rstrip("/"),
+    "https://research-mentor-ai-six.vercel.app",
+    "https://researchmentor-ai-2-0.onrender.com",
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "http://localhost:3000",
@@ -45,7 +47,7 @@ allowed_origins = list(set([o for o in allowed_origins if o]))
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
-    allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:[0-9]+)?",
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$|^https://.*\.vercel\.app$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

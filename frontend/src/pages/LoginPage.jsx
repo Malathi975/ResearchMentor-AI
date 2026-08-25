@@ -62,7 +62,7 @@ export const LoginPage = () => {
         setError('Google authentication failed during token exchange. Please verify backend Google OAuth credentials.');
       } else if (errParam === 'email_not_verified') {
         setError('Google account does not have a verified email address.');
-      } else if (errParam === 'server_error') {
+      } else if (errParam === 'server_error' || errParam === 'auth_failed') {
         setError('A server error occurred while completing Google authentication. Please try again.');
       } else {
         setError('Google authentication failed. Please try again.');
@@ -179,7 +179,13 @@ export const LoginPage = () => {
     setError('');
     setGoogleStatus('signing_in');
 
-    const rawApiBase = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://127.0.0.1:8080/api';
+    const isLocalHost = typeof window !== 'undefined' && (
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1' ||
+      window.location.hostname === '0.0.0.0'
+    );
+    const defaultBase = isLocalHost ? 'http://127.0.0.1:8080/api' : 'https://researchmentor-ai-2-0.onrender.com/api';
+    const rawApiBase = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || defaultBase;
     const apiBase = rawApiBase.endsWith('/api') ? rawApiBase : `${rawApiBase.replace(/\/+$/, '')}/api`;
     
     // Redirect browser to FastAPI Google OAuth entrypoint

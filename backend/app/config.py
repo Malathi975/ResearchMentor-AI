@@ -7,6 +7,22 @@ env_file_path = os.path.join(BASE_DIR, ".env")
 if os.path.exists(env_file_path):
     load_dotenv(env_file_path, override=True)
 
+def _resolve_redirect_uri() -> str:
+    is_render = bool(os.getenv("RENDER") or os.getenv("RENDER_SERVICE_ID") or os.getenv("RENDER_EXTERNAL_URL"))
+    val = os.getenv("GOOGLE_REDIRECT_URI", "").strip()
+    if is_render:
+        if not val or "localhost" in val or "127.0.0.1" in val:
+            return "https://researchmentor-ai-2-0.onrender.com/api/auth/google/callback"
+    return val or "http://127.0.0.1:8080/api/auth/google/callback"
+
+def _resolve_frontend_url() -> str:
+    is_render = bool(os.getenv("RENDER") or os.getenv("RENDER_SERVICE_ID") or os.getenv("RENDER_EXTERNAL_URL"))
+    val = os.getenv("FRONTEND_URL", "").strip()
+    if is_render:
+        if not val or "localhost" in val or "127.0.0.1" in val:
+            return "https://research-mentor-ai-six.vercel.app"
+    return val or "http://localhost:5173"
+
 class Settings(BaseSettings):
     PROJECT_NAME: str = os.getenv("PROJECT_NAME", "ResearchMentor AI")
     API_V1_STR: str = "/api"
@@ -41,8 +57,8 @@ class Settings(BaseSettings):
     # Google OAuth 2.0 / OpenID Connect
     GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID", "")
     GOOGLE_CLIENT_SECRET: str = os.getenv("GOOGLE_CLIENT_SECRET", "")
-    GOOGLE_REDIRECT_URI: str = os.getenv("GOOGLE_REDIRECT_URI", "http://127.0.0.1:8080/api/auth/google/callback")
-    FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:5173")
+    GOOGLE_REDIRECT_URI: str = _resolve_redirect_uri()
+    FRONTEND_URL: str = _resolve_frontend_url()
     ADMIN_GOOGLE_EMAIL: str = os.getenv("ADMIN_GOOGLE_EMAIL", "")
 
     class Config:

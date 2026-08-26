@@ -8,20 +8,22 @@ if os.path.exists(env_file_path):
     load_dotenv(env_file_path, override=True)
 
 def _resolve_redirect_uri() -> str:
-    is_render = bool(os.getenv("RENDER") or os.getenv("RENDER_SERVICE_ID") or os.getenv("RENDER_EXTERNAL_URL"))
     val = os.getenv("GOOGLE_REDIRECT_URI", "").strip()
+    if val:
+        return val
+    is_render = bool(os.getenv("RENDER") or os.getenv("RENDER_SERVICE_ID") or os.getenv("RENDER_EXTERNAL_URL"))
     if is_render:
-        if not val or "localhost" in val or "127.0.0.1" in val:
-            return "https://researchmentor-ai-2-0.onrender.com/api/auth/google/callback"
-    return val or "http://127.0.0.1:8080/api/auth/google/callback"
+        return "https://researchmentor-ai-2-0.onrender.com/api/auth/google/callback"
+    return "http://127.0.0.1:8080/api/auth/google/callback"
 
 def _resolve_frontend_url() -> str:
-    is_render = bool(os.getenv("RENDER") or os.getenv("RENDER_SERVICE_ID") or os.getenv("RENDER_EXTERNAL_URL"))
     val = os.getenv("FRONTEND_URL", "").strip()
+    if val:
+        return val
+    is_render = bool(os.getenv("RENDER") or os.getenv("RENDER_SERVICE_ID") or os.getenv("RENDER_EXTERNAL_URL"))
     if is_render:
-        if not val or "localhost" in val or "127.0.0.1" in val:
-            return "https://research-mentor-ai-six.vercel.app"
-    return val or "http://localhost:5173"
+        return "https://research-mentor-ai-six.vercel.app"
+    return "http://localhost:5173"
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = os.getenv("PROJECT_NAME", "ResearchMentor AI")

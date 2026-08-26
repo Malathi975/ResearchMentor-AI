@@ -1,0 +1,16 @@
+# Backend .gitignore
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+__pycache__/
+*.pyc
+venv/
+.venv/
+.pytest_cache/
+uploads/*
+!uploads/.gitkeep
+vector_indices/*
+!vector_indices/.gitkeep

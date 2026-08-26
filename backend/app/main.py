@@ -32,7 +32,6 @@ app = FastAPI(
 
 # Configure CORS
 allowed_origins = [
-    settings.FRONTEND_URL.rstrip("/"),
     "https://research-mentor-ai-six.vercel.app",
     "https://researchmentor-ai-2-0.onrender.com",
     "http://localhost:5173",
@@ -42,6 +41,12 @@ allowed_origins = [
     "http://localhost:8080",
     "http://127.0.0.1:8080"
 ]
+if settings.FRONTEND_URL:
+    for url in settings.FRONTEND_URL.split(","):
+        clean_url = url.strip().rstrip("/")
+        if clean_url:
+            allowed_origins.append(clean_url)
+
 allowed_origins = list(set([o for o in allowed_origins if o]))
 
 app.add_middleware(
@@ -66,6 +71,10 @@ app.include_router(citation_routes.router, prefix=settings.API_V1_STR)
 app.include_router(workspace_routes.router, prefix=settings.API_V1_STR)
 app.include_router(feedback_routes.router, prefix=settings.API_V1_STR)
 app.include_router(report_routes.router, prefix=settings.API_V1_STR)
+
+@app.get("/api/health")
+def api_health():
+    return {"status": "ok"}
 
 @app.on_event("startup")
 def seed_initial_data():
